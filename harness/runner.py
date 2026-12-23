@@ -113,6 +113,15 @@ def _git_commit():
         return None
 
 
+def _drop_partial_line(path):
+    """Cut a last line left half-written by a crash. That episode runs again."""
+    if not os.path.exists(path):
+        return
+    with open(path, "rb+") as handle:
+        data = handle.read()
+        handle.truncate(data.rfind(b"\n") + 1)
+
+
 def _done_keys(path):
     keys = set()
     if not os.path.exists(path):
@@ -133,6 +142,7 @@ def run_all(backend, families, out_path, reps, conditions=CONDITIONS, seed_base=
     """Run every (scenario, condition, rep) cell that is not already in out_path."""
     meta = backend.describe()
     meta["harness_commit"] = _git_commit()
+    _drop_partial_line(out_path)
     done = _done_keys(out_path)
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     written = 0
